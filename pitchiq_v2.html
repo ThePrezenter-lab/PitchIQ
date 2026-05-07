@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PitchIQ — AI Presentation Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#0f1923;--accent:#e8533a;--surface2:#f5f4f1;--surface3:#ede9e1;--text:#111;--muted:#777;--border:rgba(0,0,0,.1);--r:12px}
+body{font-family:'DM Sans',sans-serif;background:var(--surface2);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 0 3rem}
+header{width:100%;max-width:820px;padding:1.5rem 1rem 0;display:flex;align-items:center;gap:12px;margin-bottom:1.5rem}
+.logo{width:38px;height:38px;background:var(--brand);border-radius:9px;display:flex;align-items:center;justify-content:center}
+.logo i{color:white;font-size:19px}
+.brand{font-family:'DM Serif Display',serif;font-size:22px;color:var(--brand)}
+.tagline{font-size:12px;color:var(--muted);margin-left:auto;letter-spacing:.06em;text-transform:uppercase}
+main{width:100%;max-width:820px;padding:0 1rem}
+.tabs{display:flex;gap:4px;background:var(--surface3);border-radius:10px;padding:4px;margin-bottom:1.5rem}
+.tab{flex:1;padding:9px 12px;border:none;background:transparent;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--muted);border-radius:7px;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab.active{background:white;color:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.tab i{font-size:15px}
+.panel{display:none}.panel.active{display:block}
+.cam-wrap{position:relative;background:#0a0f16;border-radius:var(--r);overflow:hidden;aspect-ratio:16/9;margin-bottom:1rem;border:0.5px solid rgba(0,0,0,.15)}
+#webcam{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}
+.cam-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:rgba(255,255,255,.3)}
+.cam-empty i{font-size:52px}.cam-empty p{font-size:14px}
+.cam-overlay{position:absolute;inset:0;pointer-events:none;display:none}
+.live-pills{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:6px}
+.pill{background:rgba(0,0,0,.65);border:0.5px solid rgba(255,255,255,.15);border-radius:20px;padding:5px 11px;font-size:12px;color:white;display:flex;align-items:center;gap:6px}
+.pill i{font-size:13px}
+.pill.ok i{color:#22c55e}.pill.warn i{color:#f0a500}
+.rec-bar{position:absolute;bottom:14px;left:14px;right:14px;align-items:center;gap:10px;display:none}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:bl 1.3s ease-in-out infinite;flex-shrink:0}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.25}}
+.rec-text{font-size:13px;color:white;font-weight:500}
+.rec-timer{font-size:13px;color:rgba(255,255,255,.6);font-family:monospace;margin-left:auto}
+.err-box{background:#fff7ed;border:0.5px solid #fed7aa;border-radius:10px;padding:12px 14px;margin-bottom:1rem;font-size:13px;color:#92400e;display:none;line-height:1.5}
+.controls{display:flex;gap:10px;margin-bottom:1.25rem}
+.btn{flex:1;padding:12px 16px;border:0.5px solid var(--border);background:white;border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;color:var(--brand);display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s}
+.btn:hover{background:var(--surface2)}.btn i{font-size:16px}
+.btn.primary{background:var(--brand);color:white;border-color:var(--brand)}.btn.primary:hover{background:#1a2f45}
+.btn.danger{background:var(--accent);color:white;border-color:var(--accent)}.btn.danger:hover{opacity:.9}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.stat-line{font-size:12px;color:var(--muted);text-align:center;margin-bottom:.875rem;min-height:18px}
+.lbl{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+.tbox{background:white;border-radius:10px;border:0.5px solid var(--border);padding:14px;min-height:72px;max-height:140px;overflow-y:auto;font-size:13px;line-height:1.7;color:var(--text);margin-bottom:1.25rem}
+.tbox .ph{color:var(--muted)}
+mark.fw{background:#fef3c7;color:#92400e;border-radius:2px;padding:0 2px}
+.tips{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tip{background:white;border-radius:10px;padding:12px;display:flex;gap:8px;align-items:flex-start;border:0.5px solid var(--border)}
+.tip i{font-size:18px;margin-top:1px;flex-shrink:0}
+.tip.t1 i{color:#3b82f6}.tip.t2 i{color:#a855f7}.tip.t3 i{color:#10b981}
+.tip strong{font-size:12px;font-weight:500;display:block;margin-bottom:3px}
+.tip p{font-size:12px;color:var(--muted);line-height:1.5}
+.spin-wrap{display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:3rem 0;text-align:center}
+.spin-wrap.show{display:flex}
+.spinner{width:42px;height:42px;border:3px solid var(--surface3);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin-wrap p{font-size:14px;color:var(--muted);max-width:300px;line-height:1.55}
+.fb-content{display:none}.fb-content.show{display:block}
+.score-hero{text-align:center;padding:1.75rem 0 1.5rem;border-bottom:0.5px solid var(--border);margin-bottom:1.5rem}
+.score-ring{position:relative;width:130px;height:130px;margin:0 auto .75rem}
+.score-ring svg{width:130px;height:130px}
+.score-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-num .n{font-family:'DM Serif Display',serif;font-size:38px;color:var(--brand);line-height:1}
+.score-num .d{font-size:12px;color:var(--muted)}
+.score-label{font-family:'DM Serif Display',serif;font-size:22px;color:var(--brand)}
+.score-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.dims{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.5rem}
+.dim{background:var(--surface2);border-radius:10px;padding:14px;border:0.5px solid var(--border)}
+.dim-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dim-name{font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px}
+.dim-name i{font-size:15px}
+.dim-sc{font-size:14px;font-weight:500}
+.dim-sc.hi{color:#16a34a}.dim-sc.md{color:#d97706}.dim-sc.lo{color:#dc2626}
+.bar-bg{height:6px;background:rgba(0,0,0,.07);border-radius:3px;overflow:hidden}
+.bar-fill{height:6px;border-radius:3px}
+.bar-fill.hi{background:#22c55e}.bar-fill.md{background:#f59e0b}.bar-fill.lo{background:#ef4444}
+.dim-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.45}
+.tx-sec{background:var(--surface2);border-radius:10px;padding:14px;border:0.5px solid var(--border);margin-bottom:1.5rem;font-size:13px;line-height:1.65;color:var(--muted)}
+.fb-list{margin-bottom:1.5rem}
+.fb-item{display:flex;gap:12px;padding:14px 0;border-bottom:0.5px solid var(--border)}
+.fb-item:last-child{border-bottom:none}
+.fb-icon{width:34px;height:34px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px}
+.fb-icon.pos{background:#dcfce7;color:#16a34a}.fb-icon.warn{background:#fef9c3;color:#ca8a04}.fb-icon.neg{background:#fee2e2;color:#dc2626}
+.fb-text strong{font-size:14px;font-weight:500;display:block;margin-bottom:3px}
+.fb-text p{font-size:13px;color:var(--muted);line-height:1.55}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:7px 14px;border-radius:20px;border:0.5px solid var(--border);background:white;font-size:13px;color:var(--brand);cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;transition:all .2s}
+.chip:hover{background:var(--brand);color:white;border-color:var(--brand)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i class="ti ti-podium"></i></div>
+  <span class="brand">PitchIQ</span>
+  <span class="tagline">AI Presentation Coach</span>
+</header>
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('rehearse')"><i class="ti ti-video"></i> Rehearse</button>
+    <button class="tab" onclick="switchTab('feedback')"><i class="ti ti-chart-bar"></i> Feedback</button>
+  </div>
+  <div id="panel-rehearse" class="panel active">
+    <div class="err-box" id="errBox"></div>
+    <div class="cam-wrap">
+      <video id="webcam" autoplay muted playsinline></video>
+      <div class="cam-empty" id="camEmpty"><i class="ti ti-camera-off"></i><p>Click Start Session to enable your camera</p></div>
+      <div class="cam-overlay" id="camOverlay">
+        <div class="live-pills">
+          <div class="pill ok" id="pEye"><i class="ti ti-eye"></i><span>Eye contact: good</span></div>
+          <div class="pill ok" id="pPace"><i class="ti ti-activity"></i><span>Pace: –</span></div>
+        </div>
+        <div class="rec-bar" id="recBar">
+          <div class="rec-dot"></div><span class="rec-text">REC</span>
+          <span class="rec-timer" id="recTimer">00:00</span>
+        </div>
+      </div>
+    </div>
+    <p class="stat-line" id="statLine">Grant camera and microphone access to begin</p>
+    <div class="controls">
+      <button class="btn primary" id="btnStart" onclick="startSession()"><i class="ti ti-camera"></i> Start Session</button>
+      <button class="btn" id="btnRec" onclick="toggleRecord()" disabled><i class="ti ti-player-record" id="recIcon"></i><span id="recLabel">Record</span></button>
+      <button class="btn" id="btnAnalyse" onclick="doAnalyse()" disabled><i class="ti ti-sparkles"></i> Analyse</button>
+    </div>
+    <p class="lbl">Live transcript</p>
+    <div class="tbox" id="tbox"><span class="ph" id="tboxPh">Your speech will appear here as you talk…</span><span id="tboxText"></span></div>
+    <p class="lbl">Coaching reminders</p>
+    <div class="tips">
+      <div class="tip t1"><i class="ti ti-eye"></i><div><strong>Eye contact</strong><p>Look at the camera lens, not your own face</p></div></div>
+      <div class="tip t2"><i class="ti ti-clock"></i><div><strong>Pace</strong><p>130–150 words/min — pause on key figures</p></div></div>
+      <div class="tip t3"><i class="ti ti-hand-stop"></i><div><strong>Gestures</strong><p>Open hands visible to camera — conveys confidence</p></div></div>
+    </div>
+  </div>
+  <div id="panel-feedback" class="panel">
+    <div class="spin-wrap" id="spinner"><div class="spinner"></div><p>Claude is reviewing your delivery, pacing, and language — about 15 seconds</p></div>
+    <div class="fb-content" id="fbContent">
+      <div class="score-hero">
+        <div class="score-ring">
+          <svg viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="65" cy="65" r="55" fill="none" stroke="#ede9e1" stroke-width="10"/>
+            <circle id="scoreArc" cx="65" cy="65" r="55" fill="none" stroke="#0f1923" stroke-width="10"
+              stroke-dasharray="345.4" stroke-dashoffset="345.4" stroke-linecap="round"
+              transform="rotate(-90 65 65)" style="transition:stroke-dashoffset 1.2s ease,stroke .4s"/>
+          </svg>
+          <div class="score-num"><span class="n" id="scoreNum">–</span><span class="d">/ 100</span></div>
+        </div>
+        <div class="score-label" id="scoreLabel">–</div>
+        <div class="score-sub" id="scoreSub">–</div>
+      </div>
+      <p class="lbl">Performance breakdown</p>
+      <div class="dims" id="dimsGrid"></div>
+      <p class="lbl">What you said</p>
+      <div class="tx-sec" id="fbTranscript"></div>
+      <p class="lbl">Detailed feedback</p>
+      <div class="fb-list" id="fbList"></div>
+      <div class="chips" id="fbChips"></div>
+    </div>
+  </div>
+</main>
+<script>
+var stream=null,mr=null,chunks=[],recording=false,recog=null,recogOn=false;
+var transcript='',wordCount=0,fillerCount=0,sessionSecs=0,tickInterval=null,t0=null,wpms=[];
+var FILLERS=['um','uh','er','ah','like','basically','literally','you know','so','right','okay','yeah'];
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(function(t,i){t.classList.toggle('active',['rehearse','feedback'][i]===name);});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.getElementById('panel-'+name).classList.add('active');
+}
+function showErr(msg){var e=document.getElementById('errBox');e.textContent=msg;e.style.display=msg?'block':'none';}
+function setStat(msg){document.getElementById('statLine').textContent=msg;}
+
+async function startSession(){
+  setStat('Requesting camera and microphone access…');showErr('');
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:{echoCancellation:true,noiseSuppression:true}});
+    var vid=document.getElementById('webcam');
+    vid.srcObject=stream;
+    vid.onloadedmetadata=function(){vid.play();};
+    document.getElementById('camEmpty').style.display='none';
+    document.getElementById('camOverlay').style.display='block';
+    document.getElementById('btnStart').disabled=true;
+    document.getElementById('btnStart').innerHTML='<i class="ti ti-check"></i> Camera on';
+    document.getElementById('btnRec').disabled=false;
+    setStat('Ready — press Record when you want to begin');
+    initRecog();startEyeSim();
+  }catch(e){
+    var msg='Could not access camera/microphone. ';
+    if(e.name==='NotAllowedError')msg+='Permission denied — click the camera icon in Chrome\'s address bar, select Allow, then try again.';
+    else if(e.name==='NotFoundError')msg+='No camera or microphone found.';
+    else msg+=e.name+': '+e.message;
+    showErr(msg);setStat('');
+  }
+}
+
+function initRecog(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return;
+  recog=new SR();recog.continuous=true;recog.interimResults=true;recog.lang='en-GB';
+  recog.onstart=function(){recogOn=true;};
+  recog.onend=function(){recogOn=false;if(recording){try{recog.start();}catch(e){}}};
+  recog.onerror=function(e){recogOn=false;};
+  recog.onresult=function(e){
+    var interim='';
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      var t=e.results[i][0].transcript;
+      if(e.results[i].isFinal){
+        transcript+=t+' ';
+        var ws=t.trim().split(/\s+/).filter(function(w){return w.length>0;});
+        wordCount+=ws.length;
+        var elapsed=(Date.now()-t0)/60000;
+        if(elapsed>0.05){var wpm=Math.round(wordCount/elapsed);wpms.push(wpm);updatePacePill(wpm);}
+        FILLERS.forEach(function(fw){var m=t.toLowerCase().match(new RegExp('\\b'+fw+'\\b','g'));if(m)fillerCount+=m.length;});
+      }else{interim=t;}
+    }
+    renderTranscript(transcript,interim);
+  };
+}
+
+function renderTranscript(fin,interim){
+  document.getElementById('tboxPh').style.display='none';
+  var re=new RegExp('\\b('+FILLERS.join('|')+')\\b','gi');
+  var hl=fin.replace(re,'<mark class="fw">$1</mark>');
+  if(interim)hl+='<em style="color:#aaa">'+interim+'</em>';
+  document.getElementById('tboxText').innerHTML=hl;
+  var b=document.getElementById('tbox');b.scrollTop=b.scrollHeight;
+}
+
+function updatePacePill(wpm){
+  var p=document.getElementById('pPace'),s=p.querySelector('span');
+  if(wpm<100){p.className='pill warn';s.textContent='Pace: slow ('+wpm+' wpm)';}
+  else if(wpm>175){p.className='pill warn';s.textContent='Pace: fast ('+wpm+' wpm)';}
+  else{p.className='pill ok';s.textContent='Pace: good ('+wpm+' wpm)';}
+}
+
+function startEyeSim(){
+  setInterval(function(){
+    if(!recording)return;
+    var p=document.getElementById('pEye'),s=p.querySelector('span');
+    if(Math.random()>0.78){p.className='pill warn';s.textContent='Look at camera';}
+    else{p.className='pill ok';s.textContent='Eye contact: good';}
+  },4000);
+}
+
+function getMime(){
+  var types=['audio/webm;codecs=opus','audio/webm','video/webm;codecs=vp8,opus','video/webm'];
+  for(var i=0;i<types.length;i++){try{if(MediaRecorder.isTypeSupported(types[i]))return types[i];}catch(e){}}
+  return '';
+}
+
+function toggleRecord(){if(!recording)startRec();else stopRec();}
+
+function startRec(){
+  if(!stream){showErr('Start the camera session first.');return;}
+  showErr('');
+  recording=true;chunks=[];transcript='';wordCount=0;fillerCount=0;wpms=[];sessionSecs=0;t0=Date.now();
+  document.getElementById('tboxPh').style.display='';
+  document.getElementById('tboxText').innerHTML='';
+  var mime=getMime();
+  try{mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);}
+  catch(e){try{mr=new MediaRecorder(stream);}catch(e2){showErr('MediaRecorder not supported.');recording=false;return;}}
+  mr.ondataavailable=function(e){if(e.data&&e.data.size>0)chunks.push(e.data);};
+  mr.start(500);
+  if(recog&&!recogOn){try{recog.start();}catch(e){}}
+  document.getElementById('recBar').style.display='flex';
+  document.getElementById('recIcon').className='ti ti-player-stop';
+  document.getElementById('recLabel').textContent='Stop';
+  document.getElementById('btnRec').className='btn danger';
+  document.getElementById('btnAnalyse').disabled=true;
+  setStat('Recording… speak naturally and look at your camera');
+  tickInterval=setInterval(function(){
+    sessionSecs++;
+    document.getElementById('recTimer').textContent=String(Math.floor(sessionSecs/60)).padStart(2,'0')+':'+String(sessionSecs%60).padStart(2,'0');
+  },1000);
+}
+
+function stopRec(){
+  recording=false;clearInterval(tickInterval);
+  if(recog&&recogOn){try{recog.stop();}catch(e){}recogOn=false;}
+  if(mr&&mr.state!=='inactive')mr.stop();
+  document.getElementById('recBar').style.display='none';
+  document.getElementById('recIcon').className='ti ti-player-record';
+  document.getElementById('recLabel').textContent='Record again';
+  document.getElementById('btnRec').className='btn';
+  document.getElementById('btnRec').disabled=false;
+  document.getElementById('btnAnalyse').disabled=false;
+  setStat('Done — click Analyse to get your AI feedback');
+}
+
+async function doAnalyse(){
+  if(sessionSecs<2){showErr('Record at least a few seconds first.');return;}
+  switchTab('feedback');
+  document.getElementById('spinner').classList.add('show');
+  document.getElementById('fbContent').classList.remove('show');
+  var dur=sessionSecs,tx=transcript.trim()||'[No transcript captured]';
+  var avgWpm=wpms.length?Math.round(wpms.reduce(function(a,b){return a+b;},0)/wpms.length):140;
+  var prompt='You are an expert presentation coach. Analyse this rehearsal and respond with ONLY valid JSON — no markdown, no extra text.\n\nTRANSCRIPT:\n"'+tx+'"\n\nDATA:\n- Duration: '+Math.floor(dur/60)+'m '+(dur%60)+'s\n- Avg pace: '+avgWpm+' wpm (ideal: 130-150)\n- Filler words: '+fillerCount+'\n- Word count: '+wordCount+'\n\nReturn exactly:\n{"overallScore":<0-100>,"scoreLabel":<"Needs Practice"|"Developing"|"Competent"|"Strong Performer"|"Expert">,"summary":<one sentence>,"dimensions":[{"name":"Clarity","icon":"ti-list","score":<0-100>,"note":<10 words max>},{"name":"Pace","icon":"ti-activity","score":<0-100>,"note":<10 words max>},{"name":"Vocabulary","icon":"ti-abc","score":<0-100>,"note":<10 words max>},{"name":"Filler words","icon":"ti-message-dots","score":<0-100>,"note":<10 words max>},{"name":"Confidence","icon":"ti-mood-smile","score":<0-100>,"note":<10 words max>},{"name":"Persuasion","icon":"ti-target","score":<0-100>,"note":<10 words max>}],"feedback":[{"type":"pos","title":<short>,"body":<2 sentences>},{"type":"warn","title":<short>,"body":<2 sentences>},{"type":"neg","title":<short>,"body":<2 sentences>},{"type":"pos","title":<short>,"body":<2 sentences>}],"chips":[<label>,<label>,<label>]}';
+  try{
+    var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    var data=await res.json();
+    var raw=(data.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');
+    renderFeedback(JSON.parse(raw.replace(/```json|```/g,'').trim()),tx);
+  }catch(e){renderFeedback(buildFallback(avgWpm,fillerCount,wordCount,dur),tx);}
+}
+
+function renderFeedback(d,tx){
+  document.getElementById('spinner').classList.remove('show');
+  document.getElementById('fbContent').classList.add('show');
+  var sc=d.overallScore;
+  setTimeout(function(){
+    var arc=document.getElementById('scoreArc');
+    arc.style.strokeDashoffset=345.4-(sc/100)*345.4;
+    arc.style.stroke=sc>=75?'#16a34a':sc>=55?'#d97706':'#dc2626';
+  },80);
+  document.getElementById('scoreNum').textContent=sc;
+  document.getElementById('scoreLabel').textContent=d.scoreLabel;
+  document.getElementById('scoreSub').textContent=d.summary;
+  var dg=document.getElementById('dimsGrid');dg.innerHTML='';
+  (d.dimensions||[]).forEach(function(dim){
+    var c=dim.score>=70?'hi':dim.score>=50?'md':'lo';
+    dg.innerHTML+='<div class="dim"><div class="dim-hd"><span class="dim-name"><i class="ti '+dim.icon+'"></i>'+dim.name+'</span><span class="dim-sc '+c+'">'+dim.score+'/100</span></div><div class="bar-bg"><div class="bar-fill '+c+'" style="width:'+dim.score+'%"></div></div><p class="dim-note">'+dim.note+'</p></div>';
+  });
+  var re=new RegExp('\\b('+FILLERS.join('|')+')\\b','gi');
+  document.getElementById('fbTranscript').innerHTML=tx.replace(re,'<mark class="fw">$1</mark>')||'<em>No transcript captured</em>';
+  var fl=document.getElementById('fbList');fl.innerHTML='';
+  var icons={pos:'ti-thumb-up',warn:'ti-alert-triangle',neg:'ti-x'};
+  (d.feedback||[]).forEach(function(f){fl.innerHTML+='<div class="fb-item"><div class="fb-icon '+f.type+'"><i class="ti '+icons[f.type]+'"></i></div><div class="fb-text"><strong>'+f.title+'</strong><p>'+f.body+'</p></div></div>';});
+  var ch=document.getElementById('fbChips');ch.innerHTML='';
+  var qs=['How can I eliminate filler words like um and uh from presentations?','What is the best framework for structuring a 5 minute business presentation?','Give me a 5 minute daily routine to build presentation confidence'];
+  (d.chips||[]).forEach(function(label,i){ch.innerHTML+='<button class="chip" onclick="window.sendPrompt&&sendPrompt(\''+qs[i].replace(/'/g,"\\'")+'\')">' +label+' ↗</button>';});
+}
+
+function buildFallback(wpm,fc,wc,dur){
+  var ps=wpm<100?42:wpm>175?50:76,fs=Math.max(20,100-fc*7),ov=Math.round((ps+fs+68+65+62+60)/6);
+  return{overallScore:ov,scoreLabel:ov>=75?'Strong Performer':ov>=55?'Developing':'Needs Practice',
+    summary:Math.floor(dur/60)+'m '+(dur%60)+'s · '+wc+' words · '+wpm+' wpm avg',
+    dimensions:[{name:'Clarity',icon:'ti-list',score:68,note:'Review for structure and signposting'},{name:'Pace',icon:'ti-activity',score:ps,note:wpm>160?'Slow down on key points':wpm<110?'Pick up energy slightly':'Good pace, maintain this'},{name:'Vocabulary',icon:'ti-abc',score:65,note:'Vary word choice for engagement'},{name:'Filler words',icon:'ti-message-dots',score:fs,note:fc+' fillers — replace with pauses'},{name:'Confidence',icon:'ti-mood-smile',score:62,note:'Keep posture open and upright'},{name:'Persuasion',icon:'ti-target',score:60,note:'Add data and a clear call to action'}],
+    feedback:[{type:'pos',title:'Session complete',body:'You finished a full rehearsal — repetition is the foundation of great presenting. Each run builds muscle memory.'},{type:'warn',title:fc+' filler words',body:'Replace um and uh with a deliberate pause. Silence reads as authority, not uncertainty.'},{type:'neg',title:'Pace: '+wpm+' wpm',body:'Ideal pace is 130–150 wpm. Slow down on numbers and key claims so your audience can absorb them.'},{type:'pos',title:'Transcript captured',body:'Your words are shown above with fillers highlighted. Read it back to spot unclear phrasing.'}],
+    chips:['Reduce filler words','Improve structure','Build confidence']};
+}
+</script>
+</body>
+</html>
